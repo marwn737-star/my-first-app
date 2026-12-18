@@ -24,21 +24,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: تجهيز Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: 'latest'
-
-      - name: تثبيت حزم Android
+      - name: قبول تراخيص Android
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+
+      - name: تثبيت Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: تجهيز Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: فك ملفات المشروع
+      - name: فك المشروع
         run: |
           unzip -q MTR-Android-Source.zip -d .
 
