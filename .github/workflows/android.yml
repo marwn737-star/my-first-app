@@ -41,17 +41,33 @@ jobs:
           unzip -q MTR-Android-Source.zip -d .
           test -f MTR-Android/app/build.gradle.kts
 
-      - name: Configure Java and Kotlin 17
+      - name: Fix Android Java and Kotlin targets
         run: |
-          sed -i 's/VERSION_1_8/VERSION_17/g' MTR-Android/app/build.gradle.kts
-          sed -i 's/JVM_1_8/JVM_17/g' MTR-Android/app/build.gradle.kts
-          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' MTR-Android/app/build.gradle.kts
-          cat >> MTR-Android/app/build.gradle.kts <<'EOF'
+          python3 - <<'PY'
+          from pathlib import Path
 
-          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
+          p = Path("MTR-Android/app/build.gradle.kts")
+          s = p.read_text()
+
+          if "android {" not in s:
+              raise SystemExit("ERROR: android block not found")
+
+          if "sourceCompatibility = JavaVersion.VERSION_17" not in s:
+              s = s.replace(
+                  "android {",
+                  """android {
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          """,
+                  1
+              )
+
+          p.write_text(s)
+          PY
+
+          cat >> MTR-Android/app/build.gradle.kts <<'EOF'
 
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
               compilerOptions {
@@ -64,6 +80,11 @@ jobs:
         run: |
           cd MTR-Android
           gradle assembleDebug
+
+      - name: Verify APK
+        run: |
+          test -f MTR-Android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh MTR-Android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
