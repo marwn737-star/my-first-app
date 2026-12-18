@@ -25,11 +25,13 @@ jobs:
           java-version: '17'
 
       - name: تجهيز Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: 'latest'
+
+      - name: تثبيت حزم Android
         run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: تجهيز Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -39,8 +41,6 @@ jobs:
       - name: فك ملفات المشروع
         run: |
           unzip -q MTR-Android-Source.zip -d .
-          ls -la
-          cd MTR-Android
 
       - name: بناء MTR
         run: |
