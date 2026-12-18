@@ -1,0 +1,47 @@
+
+name: Build MTR APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: تحميل المشروع
+        uses: actions/checkout@v4
+
+      - name: تجهيز Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: تجهيز Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: تثبيت Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: تجهيز Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: بناء التطبيق
+        run: |
+          unzip -q MTR-Android-Source.zip -d .
+          cd MTR-Android
+          gradle assembleDebug
+
+      - name: استخراج APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MTR-debug-apk
+          path: MTR-Android/app/build/outputs/apk/debug/app-debug.apk
