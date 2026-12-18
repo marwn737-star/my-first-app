@@ -15,35 +15,37 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: تحميل المشروع
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: تجهيز Java
-        uses: actions/setup-java@v5
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: تجهيز Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: 'latest'
-
-      - name: تثبيت حزم Android
+      - name: Setup Android SDK
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
-      - name: تجهيز Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
 
-      - name: فك المشروع
+      - name: Extract MTR project
         run: |
           unzip -q MTR-Android-Source.zip -d .
+          test -f MTR-Android/app/build.gradle.kts
 
-      - name: إصلاح توافق Java و Kotlin
+      - name: Fix Java and Kotlin compatibility
         run: |
+          sed -i 's/VERSION_1_8/VERSION_17/g' MTR-Android/app/build.gradle.kts
+          sed -i 's/JVM_1_8/JVM_17/g' MTR-Android/app/build.gradle.kts
+          sed -i 's/jvmTarget = "1.8"/jvmTarget = "17"/g' MTR-Android/app/build.gradle.kts
           cat >> MTR-Android/app/build.gradle.kts <<'EOF'
 
           tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
@@ -56,12 +58,12 @@ jobs:
           }
           EOF
 
-      - name: بناء MTR
+      - name: Build MTR APK
         run: |
           cd MTR-Android
           gradle assembleDebug
 
-      - name: استخراج APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MTR-debug-apk
